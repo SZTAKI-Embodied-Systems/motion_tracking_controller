@@ -8,6 +8,8 @@ controller_manager:
       type: legged_controllers/StandbyController
     walking_controller:
       type: motion_tracking_controller/MotionTrackingController
+    walking_controller1:  # balancing locomotion policy, used after the motion ends (R1 + X on the joystick)
+      type: legged_rl_controllers/OnnxController
 
 state_estimator:
   ros__parameters:
@@ -50,3 +52,10 @@ standby_controller:
 walking_controller:
   ros__parameters:
     update_rate: 50 # Remove this line if using Humble!!!
+    motion:
+      on_finish_controller: "walking_controller1"  # or "standby_controller", or "" to keep running the policy
+
+walking_controller1:
+  ros__parameters:
+    update_rate: 50
+    # policy.path is set by the launch file (default: unitree_bringup/config/<robot_type>/policy.onnx)

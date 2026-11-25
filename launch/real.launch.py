@@ -1,5 +1,7 @@
 import os
 
+from ament_index_python.packages import get_package_share_directory
+
 from launch import LaunchDescription
 from launch.actions import (
     ExecuteProcess,
@@ -35,6 +37,12 @@ def setup_controllers(context):
         kv_pairs.append(('walking_controller.policy.path', abs_path))
     if start_step_value:
         kv_pairs.append(('walking_controller.motion.start_step', start_step_value))
+    balance_policy_path_value = LaunchConfiguration('balance_policy_path').perform(context)
+    if not balance_policy_path_value:
+        balance_policy_path_value = os.path.join(
+            get_package_share_directory('unitree_bringup'), 'config', robot_type_value, 'policy.onnx')
+    kv_pairs.append(('walking_controller1.policy.path',
+                     os.path.abspath(os.path.expanduser(os.path.expandvars(balance_policy_path_value)))))
     if ext_pos_corr.lower() in ["true", "1", "yes"]:
         kv_pairs.append(('state_estimator.estimation.contact.height_sensor_noise', 1e10))
         kv_pairs.append(('state_estimator.estimation.position.topic', "/glim/odom"))
@@ -152,6 +160,12 @@ def generate_launch_description():
             'ext_pos_corr',
             default_value='false',
             description='Enable external position correction'
+        ),
+        DeclareLaunchArgument(
+            'balance_policy_path',
+            default_value='',
+            description='ONNX locomotion policy for walking_controller1, which takes over when the motion ends '
+                        '(default: unitree_bringup/config/<robot_type>/policy.onnx)'
         ),
         DeclareLaunchArgument(
             'wandb_path',

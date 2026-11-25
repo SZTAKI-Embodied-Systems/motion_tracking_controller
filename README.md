@@ -117,8 +117,21 @@ The robot should enter standby controller in the beginning.
 Use the Unitree remote (joystick) to start and stop the policy:
 
 - Standby controller (joint position control): `L1 + A`
-- Motion tracking controller (the policy): `R1 + A`
-- E-stop (damping): `B`
+- Motion tracking controller (the policy): `R1 + A`:
+```bash
+source install/setup.bash
+```
+```bash
+ros2 control switch_controllers --activate walking_controller --deactivate standby_controller
+```
+- Velocity tracking controller (the policy): `R1 + X`
+- E-stop (damping): `B`:
+```bash
+source install/setup.bash
+```
+```bash
+ros2 control switch_controllers --deactivate standby_controller walking_controller walking_controller1
+```
 
 ## Code Structure
 

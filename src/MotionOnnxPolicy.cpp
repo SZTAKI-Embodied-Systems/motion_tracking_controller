@@ -8,6 +8,43 @@
 
 namespace legged {
 
+void MotionOnnxPolicy::init() {
+  OnnxPolicy::init();
+  lastFrame_ = findLastFrame();
+  std::cout << '\t' << "motion last frame: " << lastFrame_ << '\n';
+}
+
+vector_t MotionOnnxPolicy::referenceAt(size_t step) {
+  timeStep_ = step;
+  forward(vector_t::Zero(getObservationSize()));
+  vector_t ref(jointPosition_.size() + jointVelocity_.size() + 3 * bodyPositions_.size());
+  ref << jointPosition_, jointVelocity_, vector_t::Zero(3 * bodyPositions_.size());
+  for (size_t i = 0; i < bodyPositions_.size(); ++i) {
+    ref.segment<3>(jointPosition_.size() + jointVelocity_.size() + 3 * i) = bodyPositions_[i];
+  }
+  return ref;
+}
+
+size_t MotionOnnxPolicy::findLastFrame() {
+  // The exported model clips time_step to the motion length, so every step at or past the last frame returns the
+  // same reference. Binary search for the first step whose reference equals the one at a very large step.
+  // 2^24 is the largest step a float time_step represents exactly.
+  size_t hi = size_t{1} << 24;
+  const vector_t last = referenceAt(hi);
+  size_t lo = 0;
+  while (lo < hi) {
+    const size_t mid = lo + (hi - lo) / 2;
+    if (referenceAt(mid) == last) {
+      hi = mid;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  timeStep_ = startStep_;
+  OnnxPolicy::reset();
+  return lo;
+}
+
 void MotionOnnxPolicy::reset() {
   timeStep_ = startStep_;
   forward(vector_t::Zero(getObservationSize()));
