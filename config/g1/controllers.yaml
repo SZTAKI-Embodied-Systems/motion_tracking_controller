@@ -54,6 +54,25 @@ walking_controller:
     update_rate: 50 # Remove this line if using Humble!!!
     motion:
       on_finish_controller: "walking_controller1"  # or "standby_controller", or "" to keep running the policy
+    # Start check and jump check, see docs/safety_guard.md. The values below are the defaults.
+    safety:
+      enabled: true
+      fallback_controller: "standby_controller"  # activated when the start is refused ("" = damping)
+      foot_wrench_topics: ["/wrench_LL_FOOT", "/wrench_LR_FOOT"]  # left, right
+      start:
+        min_height: 0.65      # m, estimated pelvis height (real standing pose: about 0.76)
+        max_height: 0.90      # m
+        max_speed: 0.30       # m/s, estimated base speed
+        max_tilt: 0.35        # rad, pelvis tilt from vertical
+        max_step: 0.05        # m per update, the estimate must be steady (no correction in progress)
+        min_foot_force: 100.0 # N, on EACH foot (the estimator starts correcting near 81 N)
+        max_force_age: 0.10   # s, older wrench messages count as missing
+        confirm_time: 0.20    # s, all start conditions must hold this long
+        timeout: 1.00         # s, then refuse and switch to fallback_controller
+      run:
+        max_position_step: 0.50  # m per update (20 ms at 50 Hz); larger = estimate jumped, stop to damping.
+                                 # Normal foot touchdowns: up to ~0.2 m. Policy survives ~1 m anchor errors.
+        max_speed: 6.0           # m/s, estimated base speed
 
 walking_controller1:
   ros__parameters:

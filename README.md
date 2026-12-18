@@ -93,6 +93,19 @@ ros2 launch motion_tracking_controller mujoco.launch.py wandb_path:=<your_wandb_
 ros2 launch motion_tracking_controller mujoco.launch.py policy_path:=<your_onnx_file_path>
 ```
 
+To rehearse the real start procedure in sim, start in standby and hang the robot on a simulated gantry rope:
+
+```bash
+# gantry:=slack  robot stands, the rope only catches a fall
+# gantry:=tight  robot hangs, feet unloaded (the safety guard must refuse the start)
+ros2 launch motion_tracking_controller mujoco.launch.py start_controller:=standby_controller gantry:=slack policy_path:=<your_onnx_file_path>
+# then, in another shell (same as R1 + A):
+ros2 control switch_controllers --deactivate standby_controller --activate walking_controller
+```
+
+Launch arguments: `start_controller` (default `walking_controller`), `gantry` (`none`, `slack`, `tight`),
+`safety` (`auto`, `true`, `false`; `auto` turns the guard off only for the `walking_controller` start).
+
 ### Real Experiments
 
 > ⚠️ **Disclaimer**  
@@ -117,6 +130,12 @@ The robot should enter standby controller in the beginning.
 Use the Unitree remote (joystick) to start and stop the policy:
 
 - Standby controller (joint position control): `L1 + A`
+> **Safety guard.** `R1 + A` does not start the motion immediately. The controller first holds the pose and checks
+> that the state estimate is plausible and both feet carry weight (> 100 N each, for 0.2 s). If not within 1 s it
+> refuses and switches back to standby. While the motion runs, a jump of the position estimate (> 0.5 m in one
+> update) stops it to damping. After a refusal or a stop, relaunch (this resets the state estimator).
+> Details, parameters and test results: [docs/safety_guard.md](docs/safety_guard.md).
+
 - Motion tracking controller (the policy): `R1 + A`:
 ```bash
 source install/setup.bash
@@ -147,6 +166,8 @@ Below is an overview of the code structure for this repository:
     - **`MotionOnnxPolicy`** Wraps the neural network, runs inference, and extracts reference motion from the ONNX file.
 
     - **`MotionCommand`** Defines observation terms aligned with the training code.
+
+    - **`SafetyGuard`** Start check and jump check for the state estimate (see [docs/safety_guard.md](docs/safety_guard.md)).
 
 
 - **`launch`**

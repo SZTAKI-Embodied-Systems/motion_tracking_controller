@@ -24,6 +24,13 @@ target_include_directories(
 
 target_link_libraries(${PROJECT_NAME} Eigen3::Eigen)
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_safety_guard test/test_safety_guard.cpp)
+  target_include_directories(test_safety_guard PRIVATE include)
+  target_link_libraries(test_safety_guard Eigen3::Eigen)
+endif()
+
 ament_auto_package(
     INSTALL_TO_SHARE config launch
 )
